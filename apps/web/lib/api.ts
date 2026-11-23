@@ -112,3 +112,11 @@ export async function downloadFile(path: string, filename: string, opts: FetchOp
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/** A binary response (e.g. an image) as a Blob, through the same
+ * auth/refresh handling as apiFetch. Throws DownloadError on a non-2xx. */
+export async function apiFetchBlob(path: string, opts: FetchOpts = {}): Promise<Blob> {
+  const res = await fetchWithAuth(path, opts);
+  if (!res.ok) throw new DownloadError(`${opts.method ?? "GET"} ${path} -> ${res.status}`, res.status);
+  return res.blob();
+}

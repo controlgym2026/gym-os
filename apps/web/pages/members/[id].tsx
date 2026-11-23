@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import Layout from "@/components/Layout";
 import MemberPhoto from "@/components/MemberPhoto";
+import ShareProfileButton from "@/components/ShareProfileButton";
 import PhotoCapture from "@/components/PhotoCapture";
 import { useAuth } from "@/lib/useAuth";
 import { apiFetch } from "@/lib/api";
@@ -339,6 +340,8 @@ export default function MemberProfilePage() {
             </button>
           </div>
         </div>
+
+        <ShareProfileButton memberId={member.id} token={session.access_token} />
 
         {showPhotoCapture && (
           <section className="border rounded p-4 flex flex-col gap-3">

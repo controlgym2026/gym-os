@@ -1,0 +1,10 @@
+{
+  "name": "share-card-samples",
+  "private": true,
+  "description": "Renders sample Share profile cards with the real apps/web/lib/shareCard.ts drawing code (Node canvas). Dev-only; not deployed.",
+  "type": "module",
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.65",
+    "tsx": "4.19.2"
+  }
+}

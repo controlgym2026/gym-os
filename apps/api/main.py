@@ -21,6 +21,7 @@ from expense import router as expense_router
 from member_import import router as member_import_router
 from members import router as members_router
 from members_export import router as members_export_router
+from member_share import router as member_share_router
 from payments import router as payments_router
 from plans import router as plans_router
 from reports import router as reports_router
@@ -58,6 +59,7 @@ app.add_middleware(
 # Before members_router: GET /members/export must not be captured by
 # GET /members/{member_id}.
 app.include_router(members_export_router)
+app.include_router(member_share_router)
 app.include_router(members_router)
 app.include_router(member_import_router)
 app.include_router(plans_router)

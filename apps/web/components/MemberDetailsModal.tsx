@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import MemberPhoto from "./MemberPhoto";
 import PhotoCapture from "./PhotoCapture";
+import ShareProfileButton from "./ShareProfileButton";
 import { useAuth } from "@/lib/useAuth";
 import { apiFetch } from "@/lib/api";
 import { uploadMemberPhoto } from "@/lib/photos";
@@ -159,7 +160,7 @@ export default function MemberDetailsModal({
               href={`https://wa.me/${digitsOnly(member.phone)}`}
               target="_blank"
               rel="noopener noreferrer"
-              title="WhatsApp"
+              title="Chat with this member on WhatsApp"
               className="w-8 h-8 rounded-full border border-emerald-600 text-emerald-700 flex items-center justify-center hover:bg-emerald-50"
             >
               🟢
@@ -200,6 +201,8 @@ export default function MemberDetailsModal({
               <p className="text-sm text-gray-500">No active plan</p>
             )}
           </div>
+
+          {session && <ShareProfileButton memberId={member.id} token={session.access_token} />}
 
           <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2">
             <button
