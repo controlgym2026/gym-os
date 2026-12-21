@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Layout from "@/components/Layout";
 import MemberPhoto from "@/components/MemberPhoto";
+import { formatDateIST, formatDateTimeIST, memberUpdatedAt } from "../../lib/memberDates";
 import MemberDetailsModal from "@/components/MemberDetailsModal";
 import ExportMenu from "@/components/ExportMenu";
 import PhotoCapture from "@/components/PhotoCapture";
@@ -756,6 +757,15 @@ export default function MembersPage() {
                       </div>
                     </div>
                   )}
+
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 border-t border-gray-100 pt-1.5 text-[11px] text-gray-400">
+                    <span title={`Created ${formatDateTimeIST(m.created_at)} IST`}>
+                      Created {formatDateIST(m.created_at)}
+                    </span>
+                    <span title={`Last updated ${formatDateTimeIST(memberUpdatedAt(m))} IST`}>
+                      Updated {formatDateIST(memberUpdatedAt(m))}
+                    </span>
+                  </div>
                 </li>
               );
             })}
@@ -779,6 +789,8 @@ export default function MembersPage() {
                   <th className="p-3 font-medium text-gray-600">Expiry Date</th>
                   <th className="p-3 font-medium text-gray-600">Due Amount</th>
                   <th className="p-3 font-medium text-gray-600">Status</th>
+                  <th className="p-3 font-medium text-gray-600">Created</th>
+                  <th className="p-3 font-medium text-gray-600">Last Updated</th>
                   <th className="p-3 font-medium text-gray-600">Actions</th>
                 </tr>
               </thead>
@@ -831,6 +843,15 @@ export default function MembersPage() {
                           No active plan
                         </td>
                       )}
+                      <td className="p-3 text-gray-500 whitespace-nowrap" title={`${formatDateTimeIST(m.created_at)} IST`}>
+                        {formatDateIST(m.created_at)}
+                      </td>
+                      <td
+                        className="p-3 text-gray-500 whitespace-nowrap"
+                        title={`${formatDateTimeIST(memberUpdatedAt(m))} IST`}
+                      >
+                        {formatDateIST(memberUpdatedAt(m))}
+                      </td>
                       <td className="p-3">
                         <div className="flex gap-2">
                           {m.phone ? (

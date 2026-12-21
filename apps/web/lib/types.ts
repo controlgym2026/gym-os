@@ -153,6 +153,10 @@ export type Member = {
   biometric_consent: boolean;
   biometric_consent_at: string | null;
   created_at: string;
+  // Stamped by a DB trigger on any change to the member row (not on
+  // subscription/payment/attendance changes). Optional so the UI still works
+  // against an API/DB without the column; use memberUpdatedAt().
+  updated_at?: string | null;
   deleted_at: string | null;
   // Only present on GET /members (the list) — attached server-side so the
   // list doesn't need an N+1 request per row. Undefined on GET /members/{id}.

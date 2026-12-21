@@ -94,7 +94,7 @@ docs/REQUIREMENTS.md  build log
 - Tables:
   - `tenant` (billing_status; `suspended` → API 402), `branch`
   - `staff` (id = auth user id; role `owner|manager|trainer|front_desk`; there is no "receptionist")
-  - `member` (soft delete via `deleted_at`; `photo_url` = storage path in the private bucket `member-media`, first path segment = tenant_id; `member_number`; `biometric_ref` + `biometric_consent`)
+  - `member` (soft delete via `deleted_at`; `photo_url` = storage path in the private bucket `member-media`, first path segment = tenant_id; `member_number`; `biometric_ref` + `biometric_consent`; `updated_at` stamped by a BEFORE UPDATE trigger on any real change to the row, shown as Created / Last updated in IST via `lib/memberDates.ts`)
   - `membership_plan`
   - `subscription` (status `ACTIVE|FROZEN|EXPIRED|CANCELLED`, `due_amount`, `sessions_remaining`)
   - `payment` (status `pending|completed|failed|refunded`; `amount` = money actually received, with the discount already taken off; `discount_amount` is recorded separately; `transaction_type` `admission|renewal|due_payment|pt|service|product`; `subscription_id` is nullable for pt/service/product)
@@ -109,7 +109,7 @@ docs/REQUIREMENTS.md  build log
 
 `init_schema` → `storage_member_media` → `phase1_member_management` → `phase2_biometric_attendance` → `phase3_super_admin` →
 `phase4_finance_dashboard` → `members_pagination_indexes` → `phase5_saas_billing` → `phase6_finance_income_types` →
-`phase6_finance_parity` → `member_number` → `member_number_fix` → `20261118120000_members_export` → `20261123120000_member_share_log`.
+`phase6_finance_parity` → `member_number` → `member_number_fix` → `20261118120000_members_export` → `20261123120000_member_share_log` → `20261221120000_member_updated_at`.
 
 ## Gotchas learned the hard way
 

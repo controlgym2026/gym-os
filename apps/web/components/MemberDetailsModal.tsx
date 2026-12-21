@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import MemberPhoto from "./MemberPhoto";
+import { formatDateTimeIST, memberUpdatedAt } from "../lib/memberDates";
 import PhotoCapture from "./PhotoCapture";
 import ShareProfileButton from "./ShareProfileButton";
 import { useAuth } from "@/lib/useAuth";
@@ -139,6 +140,9 @@ export default function MemberDetailsModal({
         <div className="flex-1 min-w-0">
           <h2 className="text-lg font-semibold text-gray-900 truncate">{member.name}</h2>
           <p className="text-xs text-gray-500">Member #{member.member_number}</p>
+          <p className="text-[11px] text-gray-400">
+            Created {formatDateTimeIST(member.created_at)} · Updated {formatDateTimeIST(memberUpdatedAt(member))}
+          </p>
         </div>
         {member.phone && (
           <div className="flex gap-2 shrink-0">

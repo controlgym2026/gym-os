@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import Layout from "@/components/Layout";
 import MemberPhoto from "@/components/MemberPhoto";
+import { formatDateTimeIST, memberUpdatedAt } from "../../lib/memberDates";
 import ShareProfileButton from "@/components/ShareProfileButton";
 import PhotoCapture from "@/components/PhotoCapture";
 import { useAuth } from "@/lib/useAuth";
@@ -327,6 +328,10 @@ export default function MemberProfilePage() {
               {member.name} <span className="text-sm font-normal opacity-50">#{member.member_number}</span>
             </h1>
             <p className="text-sm opacity-70 break-all">{member.phone || "—"} · {member.email || "—"}</p>
+            <p className="text-xs opacity-60">
+              Created {formatDateTimeIST(member.created_at)} IST · Last updated{" "}
+              {formatDateTimeIST(memberUpdatedAt(member))} IST
+            </p>
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
             <button onClick={handleOpenEditMember} className="flex-1 sm:flex-none rounded border px-3 py-2 text-sm">
