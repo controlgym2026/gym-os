@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/useAuth";
 import { apiFetch } from "@/lib/api";
 import { uploadMemberPhoto } from "@/lib/photos";
 import type { Attendance, Member, MembershipPlan, Payment, Subscription } from "@/lib/types";
+import PaymentEditDialog, { RefundedPill } from "@/components/PaymentEditDialog";
+import { canEditPayments, formatRupees } from "@/lib/paymentEdit";
 
 const FREEZE_RESUME_CANCEL: Record<string, string[]> = {
   ACTIVE: ["FROZEN", "CANCELLED"],
@@ -43,7 +45,8 @@ function extractErrorDetail(err: unknown, fallback: string): string {
 export default function MemberProfilePage() {
   const router = useRouter();
   const memberId = typeof router.query.id === "string" ? router.query.id : null;
-  const { session, loading, tenantId } = useAuth();
+  const { session, loading, tenantId, role } = useAuth();
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
 
   const [member, setMember] = useState<Member | null>(null);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
@@ -581,9 +584,19 @@ export default function MemberProfilePage() {
               {payments.length > 0 && (
                 <ul className="text-sm divide-y border rounded mt-1">
                   {payments.map((p) => (
-                    <li key={p.id} className="p-2 flex justify-between gap-2">
-                      <span>₹{p.amount} · {p.method}{p.gateway_ref ? ` · ${p.gateway_ref}` : ""}</span>
-                      <span className="opacity-70">{p.status}</span>
+                    <li key={p.id} className={`p-2 flex justify-between items-center gap-2 ${p.status === "refunded" ? "opacity-60" : ""}`}>
+                      <span>
+                        <span className={p.status === "refunded" ? "line-through" : ""}>{formatRupees(p.amount)}</span> · {p.method}
+                        {p.gateway_ref ? ` · ${p.gateway_ref}` : ""}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        {p.status === "refunded" ? <RefundedPill /> : <span className="opacity-70">{p.status}</span>}
+                        {canEditPayments(role) && (p.status === "completed" || p.status === "refunded") && (
+                          <button onClick={() => setEditingPaymentId(p.id)} className="text-xs underline">
+                            {p.status === "refunded" ? "History" : "Edit"}
+                          </button>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -658,6 +671,16 @@ export default function MemberProfilePage() {
           </ul>
         </section>
       </div>
+      {editingPaymentId && session && member && (
+        <PaymentEditDialog
+          paymentId={editingPaymentId}
+          onClose={() => setEditingPaymentId(null)}
+          onSaved={async () => {
+            setEditingPaymentId(null);
+            await loadAll(session.access_token, member.id);
+          }}
+        />
+      )}
     </Layout>
   );
 }

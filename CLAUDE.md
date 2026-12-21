@@ -68,6 +68,7 @@ apps/api/      FastAPI (Python 3.13 on Render, 3.14 locally). Sync def routes, s
   plans.py           /membership-plans (no hard delete; is_active)
   subscriptions.py   /members/{id}/subscriptions, PATCH /subscriptions/{id}; lazy expiry in reconcile_subscription_status
   payments.py        POST/GET /subscriptions/{id}/payments, POST /income (pt/service/product), GET /members/{id}/transactions
+  payment_edit.py    GET/PATCH /payments/{id}, POST /payments/{id}/refund (owner/manager): payment_edit()/payment_refund() RPCs, staff-confirmed due, payment_audit_log
   attendance.py      /attendance/check-in, /attendance, /attendance/unmatched, /members/{id}/attendance
   biometric.py       ZKTeco ADMS push endpoints /iclock/* (authenticated by device serial, not JWT)
   devices.py         /devices
@@ -103,14 +104,14 @@ docs/REQUIREMENTS.md  build log
 - "Current subscription" = the most recent by `created_at` (tie-break `id`), any status. The same rule is used everywhere.
 - Lazy expiry: an ACTIVE subscription past its end_date is flipped to EXPIRED when read (`reconcile_subscription_status`). There is no cron.
 - RLS: every table filters on `tenant_id = public.current_tenant_id()`. The backend uses the service role (bypasses RLS), so each query must filter by `tenant_id` itself.
-- Log tables (`data_export_log`, `member_share_log`) are select-only for authenticated users; writes come from the backend.
+- Log tables (`data_export_log`, `member_share_log`, `payment_audit_log`) are select-only for authenticated users; writes come from the backend.
 - Supabase grants EXECUTE on new functions to anon and authenticated by default. Revoke explicitly (see `members_export()`).
 
 ### Migrations (in order)
 
 `init_schema` → `storage_member_media` → `phase1_member_management` → `phase2_biometric_attendance` → `phase3_super_admin` →
 `phase4_finance_dashboard` → `members_pagination_indexes` → `phase5_saas_billing` → `phase6_finance_income_types` →
-`phase6_finance_parity` → `member_number` → `member_number_fix` → `20261118120000_members_export` → `20261123120000_member_share_log` → `20261221120000_member_updated_at`.
+`phase6_finance_parity` → `member_number` → `member_number_fix` → `20261118120000_members_export` → `20261123120000_member_share_log` → `20261221120000_member_updated_at` → `20261221130000_payment_edit_refund`.
 
 ## Gotchas learned the hard way
 
@@ -130,6 +131,7 @@ docs/REQUIREMENTS.md  build log
 |---|---|---|
 | Members export CSV/XLSX | PR #1, merged 2026-11-20 (64d5da6) | `members_export()` SECURITY DEFINER RPC (service_role only), 17 columns, owner/manager only, 10/hour/staff, `data_export_log`; ExportMenu offers "Current view (N)" or "All members" |
 | Members list total fix (>1000) | PR #2, open | see Gotchas |
+| Edit / refund payments | `main`, 2026-12-21 | Owner/manager only (API + DB re-check). Edit amount, discount, method, note, date (another IST day → 12:00 IST). Refund = status `refunded`, struck through with a Refunded pill; every income total counts `completed` only. The due is **confirmed by staff** in the dialog (suggested: due + old(amount+discount) − new(amount+discount); refund: due + amount) because the app floors due at 0, so the DB can't derive it after an overpayment typo. `due_seen` refuses stale dialogs (409). Reason required; `payment_audit_log` keeps old/new/due/reason. SQL checks: `scripts/payment_edit_sql/`. |
 | Share profile (WhatsApp) | `main` d614bb8, 2026-11-23, no PR | API returns only name, number (+91 formatting), photo (5-min signed URL; `/photo` proxy fallback), plan, amount paid (completed payments on the current subscription, ₹ with Indian grouping), valid from/to (DD-MM-YYYY); "-" / "No active plan" when there's no plan. `member_share_log` logs "card prepared", not "message sent"; 60/hour/staff. The browser draws a 1080×1080 card (`lib/shareCard.ts`) → `navigator.share` with files; on desktop, Download / Copy image / wa.me text. The list row's WhatsApp icon (chats with the member) is unchanged. A future Capacitor app needs the Share and Filesystem plugins. |
 | Earlier phases (Sep–Oct) | see docs/REQUIREMENTS.md | member management, plans, subscriptions, payments/dues, check-in, ZKTeco ADMS, super admin, dashboard/finance, expenses, CSV import, PDF photo directory, daily Excel digest email, member numbers, photo capture, cards/table view |
 
@@ -142,6 +144,7 @@ docs/REQUIREMENTS.md  build log
 - Live suites (they create QA tenants, then delete them and print leftover counts):
   - `python scripts/live_regression_export.py --api <url>`: QA-EXPORT-*; reads `apps/api/.env` only, so copy the env in temporarily and delete it afterwards.
   - `python scripts/live_regression_share.py --api <url> --env <env file>`: QA-SHARE-*.
+  - `python scripts/live_regression_payment_edit.py --api <url> --env <env file>`: QA-PAYEDIT-* (needs PYTHONIOENCODING=utf-8 when output is redirected).
   - Before a merge, run them against a local API built from the branch (with the live DB env loaded through python-dotenv). After the merge, run them against the production API.
 - To confirm a deploy:
   - Render: poll a new route until it returns 401 instead of 404.

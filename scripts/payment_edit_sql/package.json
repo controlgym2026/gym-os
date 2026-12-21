@@ -1,0 +1,9 @@
+{
+  "name": "payment-edit-sql",
+  "private": true,
+  "description": "Checks supabase/migrations/*payment_edit_refund.sql (payment_edit/payment_refund, due handling, audit log, role/tenant checks, income totals) on an in-process Postgres (PGlite). Dev-only; not deployed.",
+  "type": "module",
+  "dependencies": {
+    "@electric-sql/pglite": "0.2.17"
+  }
+}

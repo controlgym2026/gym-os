@@ -17,6 +17,7 @@ export type RecentTransaction = {
   member_name: string;
   method: PaymentMethod;
   gateway_ref: string | null; // manual reference, or the "note" on pt/service/product
+  status: Payment["status"]; // "refunded" rows stay in the list, shown struck through
 };
 
 // "today" | "this_week" | "last_week" | "this_month" | "last_month" |
@@ -237,4 +238,25 @@ export type Payment = {
   transaction_type: TransactionType;
   discount_amount: number;
   created_at: string;
+};
+
+/** One row of payment_audit_log, as GET /payments/{id} returns it. */
+export type PaymentAuditEntry = {
+  action: "edit" | "refund";
+  old_values: Partial<Pick<Payment, "amount" | "discount_amount" | "method" | "gateway_ref" | "created_at" | "status">>;
+  new_values: Partial<Pick<Payment, "amount" | "discount_amount" | "method" | "gateway_ref" | "created_at" | "status">>;
+  due_before: number | null;
+  due_after: number | null;
+  reason: string;
+  staff_role: string | null;
+  by_you: boolean;
+  created_at: string;
+};
+
+/** GET /payments/{id}: the edit/refund dialog's data. due_amount is the
+ * subscription's current due, null for pt/service/product. */
+export type PaymentDetail = {
+  payment: Payment;
+  due_amount: number | null;
+  history: PaymentAuditEntry[];
 };

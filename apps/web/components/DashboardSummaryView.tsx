@@ -1,6 +1,7 @@
 import { useState } from "react";
 import MemberDetailsModal from "./MemberDetailsModal";
 import type { DashboardSummary, TransactionType } from "@/lib/types";
+import { RefundedPill } from "./PaymentEditDialog";
 
 const TYPE_LABEL: Record<TransactionType, string> = {
   admission: "Admission",
@@ -143,7 +144,16 @@ export default function DashboardSummaryView({
                   </td>
                   <td className="p-2.5 text-gray-500 whitespace-nowrap">{new Date(t.date).toLocaleDateString()}</td>
                   <td className="p-2.5 text-gray-900">{t.plan_name ?? "—"}</td>
-                  <td className="p-2.5 font-medium text-gray-900">{fmtMoney(t.amount)}</td>
+                  <td className="p-2.5 font-medium text-gray-900 whitespace-nowrap">
+                    {t.status === "refunded" ? (
+                      <>
+                        <span className="line-through text-gray-400">{fmtMoney(t.amount)}</span>
+                        <RefundedPill className="ml-1.5" />
+                      </>
+                    ) : (
+                      fmtMoney(t.amount)
+                    )}
+                  </td>
                   <td className="p-2.5">
                     {t.member_id ? (
                       <button

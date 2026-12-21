@@ -146,6 +146,7 @@ def _enrich_transactions(client, tenant_id: str, payments: list[dict]) -> list[d
                 "member_name": member_name_by_id.get(p["member_id"], "—") if p["member_id"] else "—",
                 "method": p["method"],
                 "gateway_ref": p["gateway_ref"],
+                "status": p.get("status", "completed"),
             }
         )
     return out

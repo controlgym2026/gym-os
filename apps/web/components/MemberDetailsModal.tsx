@@ -4,6 +4,8 @@ import MemberPhoto from "./MemberPhoto";
 import { formatDateTimeIST, memberUpdatedAt } from "../lib/memberDates";
 import PhotoCapture from "./PhotoCapture";
 import ShareProfileButton from "./ShareProfileButton";
+import PaymentEditDialog, { RefundedPill } from "./PaymentEditDialog";
+import { canEditPayments, formatRupees } from "@/lib/paymentEdit";
 import { useAuth } from "@/lib/useAuth";
 import { apiFetch } from "@/lib/api";
 import { uploadMemberPhoto } from "@/lib/photos";
@@ -58,8 +60,10 @@ export default function MemberDetailsModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const { session } = useAuth();
+  const { session, role } = useAuth();
   const [view, setView] = useState<View>("details");
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
+  const canEdit = canEditPayments(role);
   const [member, setMember] = useState<Member | null>(null);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
@@ -303,22 +307,41 @@ export default function MemberDetailsModal({
                   <th className="p-2">Type</th>
                   <th className="p-2">Amount</th>
                   <th className="p-2">Method</th>
+                  {canEdit && <th className="p-2" />}
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((t) => (
-                  <tr key={t.id} className="border-t">
-                    <td className="p-2 text-gray-500 whitespace-nowrap">
-                      {new Date(t.created_at).toLocaleDateString()}
-                    </td>
-                    <td className="p-2">{TYPE_LABEL[t.transaction_type]}</td>
-                    <td className="p-2">₹{t.amount}</td>
-                    <td className="p-2">{t.method}</td>
-                  </tr>
-                ))}
+                {transactions.map((t) => {
+                  const refunded = t.status === "refunded";
+                  return (
+                    <tr key={t.id} className={`border-t ${refunded ? "text-gray-400" : ""}`}>
+                      <td className="p-2 text-gray-500 whitespace-nowrap">
+                        {new Date(t.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="p-2">{TYPE_LABEL[t.transaction_type]}</td>
+                      <td className="p-2 whitespace-nowrap">
+                        <span className={refunded ? "line-through" : ""}>{formatRupees(t.amount)}</span>
+                        {refunded && <RefundedPill className="ml-1.5" />}
+                      </td>
+                      <td className="p-2">{t.method}</td>
+                      {canEdit && (
+                        <td className="p-2 text-right">
+                          {(t.status === "completed" || refunded) && (
+                            <button
+                              onClick={() => setEditingPaymentId(t.id)}
+                              className="text-xs underline text-gray-700 hover:text-black"
+                            >
+                              {refunded ? "History" : "Edit"}
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
                 {transactions.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="p-3 text-center text-gray-400">
+                    <td colSpan={canEdit ? 5 : 4} className="p-3 text-center text-gray-400">
                       No transactions yet.
                     </td>
                   </tr>
@@ -327,6 +350,17 @@ export default function MemberDetailsModal({
             </table>
           </div>
         </div>
+      )}
+
+      {editingPaymentId && (
+        <PaymentEditDialog
+          paymentId={editingPaymentId}
+          onClose={() => setEditingPaymentId(null)}
+          onSaved={async () => {
+            setEditingPaymentId(null);
+            await refresh();
+          }}
+        />
       )}
     </ModalShell>
   );

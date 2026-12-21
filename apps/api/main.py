@@ -24,6 +24,7 @@ from member_import import router as member_import_router
 from members import router as members_router
 from members_export import router as members_export_router
 from member_share import router as member_share_router
+from payment_edit import router as payment_edit_router
 from payments import router as payments_router
 from plans import router as plans_router
 from reports import router as reports_router
@@ -72,6 +73,7 @@ app.include_router(plans_router)
 app.include_router(subscriptions_router)
 app.include_router(attendance_router)
 app.include_router(payments_router)
+app.include_router(payment_edit_router)
 app.include_router(devices_router)
 app.include_router(biometric_router)
 app.include_router(admin_router)
