@@ -54,7 +54,8 @@ Fuller history: `docs/REQUIREMENTS.md` (build log up to 2026-10-14). Setup: `REA
 
 ```
 apps/api/      FastAPI (Python 3.13 on Render, 3.14 locally). Sync def routes, supabase-py service-role client.
-  main.py            app, CORS (FRONTEND_ORIGIN, expose_headers), /health, /auth/bootstrap-tenant, /auth/me, router order
+  main.py            app, CORS (FRONTEND_ORIGIN, expose_headers), /auth/bootstrap-tenant, /auth/me, router order
+  health.py          /health (liveness, GET+HEAD, no DB) + /health/ready (DB LIMIT 0, 3 s) + uvicorn.access filter for both
   auth.py            get_current_user (asks Supabase Auth), get_current_staff (staff row + 402 if tenant suspended),
                      get_current_super_admin (SUPER_ADMIN_EMAILS), get_admin_client (one per thread; do not share across threads)
   resources.py       get_member_or_404 / get_plan_or_404 / … : tenant-scoped lookups (this IS the isolation on service role)

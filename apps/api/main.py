@@ -18,6 +18,8 @@ from biometric import router as biometric_router
 from dashboard import router as dashboard_router
 from devices import router as devices_router
 from expense import router as expense_router
+from health import install_access_log_filter
+from health import router as health_router
 from member_import import router as member_import_router
 from members import router as members_router
 from members_export import router as members_export_router
@@ -56,6 +58,10 @@ app.add_middleware(
     expose_headers=["Content-Disposition", "X-Export-Row-Count", "Retry-After"],
 )
 
+# Health first: no dependencies, nothing app-wide gates it (see health.py).
+app.include_router(health_router)
+install_access_log_filter()
+
 # Before members_router: GET /members/export must not be captured by
 # GET /members/{member_id}.
 app.include_router(members_export_router)
@@ -72,13 +78,6 @@ app.include_router(admin_router)
 app.include_router(dashboard_router)
 app.include_router(expense_router)
 app.include_router(reports_router)
-
-
-# Routes -------------------------------------------------------------------------
-@app.get("/health")
-def health() -> dict[str, str]:
-    """Liveness probe. Used by Render's health check and the web app's E2E check."""
-    return {"status": "ok"}
 
 
 # Auth -------------------------------------------------------------------------
